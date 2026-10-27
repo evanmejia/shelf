@@ -1,0 +1,7 @@
+node_modules
+pb/pb_data
+pb/pb_public
+pb/pocketbase
+deploy
+.git
+*.log

@@ -1,0 +1,17 @@
+{
+  "name": "shelf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "migrate": "./pb/pocketbase migrate up",
+    "pb": "./pb/pocketbase serve"
+  },
+  "dependencies": {
+    "pocketbase": "^0.28.1"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}

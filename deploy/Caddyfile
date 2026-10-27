@@ -1,0 +1,5 @@
+# replace with your real domain before starting
+bookmarks.example.com {
+	encode zstd gzip
+	reverse_proxy app:8090
+}
