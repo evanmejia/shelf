@@ -1,50 +1,99 @@
 # Shelf
 
-A tiny, fast, self-hostable bookmark manager SaaS.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Vanilla HTML/CSS/JS frontend (no framework — Vite is only used for dev HMR and the minified build) on top of [PocketBase](https://pocketbase.io): a single Go binary with embedded SQLite, auth, realtime and a built-in admin dashboard. The whole app is one process and one SQLite file.
+A tiny, fast, self-hostable bookmark manager.
 
-## Requirements
+![List view, dark theme](screenshots/list-dark.png)
 
-- Node 20+ (frontend build only — no Go toolchain needed, PocketBase ships as a binary)
-- Docker (optional, for deployment)
+![Card view with preview images, light theme](screenshots/cards-light.png)
 
-## Development
+![Grid view on a phone](screenshots/grid-mobile.png)
+
+## Table of Contents
+
+- [What is Shelf?](#what-is-shelf)
+- [Built With](#built-with)
+- [Getting Started](#getting-started)
+- [Deploying](#deploying)
+- [Usage](#usage)
+- [Project layout](#project-layout)
+- [Contributing](#contributing)
+- [Roadmap](#roadmap)
+- [License](#license)
+
+## What is Shelf?
+
+Shelf keeps your links with their titles, favicons, categories, tags, notes and optional preview images — and syncs every change live to all of your open tabs.
+
+**Why:** bookmark tools are either browser extensions tied to one browser, or SaaS you rent. Shelf is the middle path: a complete bookmark manager that runs on your own machine as **one process and one SQLite file**.
+
+**How:** a vanilla HTML/CSS/JS frontend (no framework) served directly by [PocketBase](https://pocketbase.io) — a single Go binary that provides auth, realtime, a REST API, an embedded SQLite database and an admin dashboard.
+
+Any number of accounts can sign up on one instance, and each account sees only its own bookmarks.
+
+## Built With
+
+- **Frontend:** vanilla HTML/CSS/JS — no framework; Vite is only used for dev HMR and the minified build
+- **Backend:** [PocketBase](https://pocketbase.io) — one Go binary: auth, realtime, API, admin dashboard
+- **Database:** SQLite, embedded in PocketBase — one file
+- **Optional:** Caddy (automatic TLS in the Docker setup), Docker
+
+Prerequisites: **Node 20+** (for the frontend build only), and Docker if you use the provided deployment setup.
+
+## Getting Started
+
+1. Clone the repository and install the frontend dependencies:
+
+   ```sh
+   git clone https://github.com/evanmejia/shelf.git
+   cd shelf
+   npm install
+   ```
+
+2. Download the PocketBase binary once (Linux x64 shown — other platforms are on the [releases page](https://github.com/pocketbase/pocketbase/releases)). This repo is tested against 0.41.0; newer versions should work and `pb_data` upgrades itself on start:
+
+   ```sh
+   curl -L -o /tmp/pb.zip https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.41.0/pocketbase_0.41.0_linux_amd64.zip
+   unzip -o /tmp/pb.zip -d pb/ && chmod +x pb/pocketbase
+   ```
+
+3. Run it — PocketBase applies the database migrations automatically on first start:
+
+   ```sh
+   ./pb/pocketbase serve    # app, API and admin dashboard on http://127.0.0.1:8090
+   ```
+
+4. For frontend development, start Vite in a second terminal (it proxies `/api` and `/_` to PocketBase):
+
+   ```sh
+   npm run dev              # http://localhost:5173
+   ```
+
+   When you are done changing the frontend, `npm run build` writes to `pb/pb_public/` and PocketBase serves the app itself at `http://127.0.0.1:8090` — no separate web server needed.
+
+5. Open the app and create an account (registration is open by default). The admin dashboard lives at `http://127.0.0.1:8090/_/`; create a superuser with:
+
+   ```sh
+   ./pb/pocketbase superuser create you@example.com YOUR_PASSWORD
+   ```
+
+### Auto-enrichment (optional)
+
+A tiny Node sidecar fetches a page's title, description and preview image (og:image) and fills the bookmark dialog while you type the URL:
 
 ```sh
-npm install
-./pb/pocketbase migrate up   # creates the collections in pb/pb_data
-./pb/pocketbase serve        # API + admin dashboard on http://127.0.0.1:8090
+npm run enrich             # listens on http://127.0.0.1:8091
 ```
 
-In a second terminal:
+It only fills fields that are still empty, never overwrites your typing, and it refuses to fetch private/local addresses. If it is not running, everything works exactly as before.
 
-```sh
-npm run dev                  # Vite on http://localhost:5173 (proxies /api and /_)
-```
+### OAuth & email (optional)
 
-Open http://localhost:5173 and create an account (registration is open).
+- **OAuth (Google / GitHub):** dashboard → collections → `users` → edit collection → options → OAuth2, enable a provider with its Client Id / Client Secret. The redirect URL must be `http://127.0.0.1:8090/api/oauth2-redirect` locally, or `https://your.domain/api/oauth2-redirect` in production. The sign-in screen picks up enabled providers automatically.
+- **Email (password resets / verification):** dashboard → settings → email, or the `PB_EMAIL_*` environment variables.
 
-The admin dashboard lives at `http://127.0.0.1:8090/_/`. Create a superuser with:
-
-```sh
-./pb/pocketbase superuser create you@example.com YOUR_PASSWORD
-```
-
-### Enabling OAuth (Google / GitHub)
-
-Dashboard → Collections → `users` → Edit collection → Options → OAuth2 → enable a provider with its Client Id / Client Secret. The provider's redirect URL must be:
-
-- local dev: `http://127.0.0.1:8090/api/oauth2-redirect`
-- production: `https://your.domain/api/oauth2-redirect`
-
-The sign-in screen picks up enabled providers automatically (nothing to re-deploy on the frontend).
-
-### SMTP (password reset / verification emails)
-
-Dashboard → Settings → Email, or use the `PB_EMAIL_*` environment variables.
-
-## Production
+## Deploying
 
 The app is a single PocketBase binary; the built frontend is served from `pb/pb_public/`.
 
@@ -79,30 +128,49 @@ WantedBy=multi-user.target
 
 Point Caddy or nginx at `127.0.0.1:8090` with TLS.
 
-### Managed (Fly.io / Railway / Render)
+### Managed hosting (Fly.io / Railway / Render)
 
 Deploy with the `deploy/Dockerfile` and mount a persistent volume at `/pb/pb_data`. The platform handles TLS; Caddy is not needed.
+
+## Usage
+
+- **Sign up / sign in** with an email and password, or a configured OAuth provider.
+- **Add a bookmark** with `+ New` — paste a URL and the title and favicon fill in automatically. With the enricher running, the description and preview image fill in too; you can also type a preview image URL by hand for the card view.
+- **Organize** with categories and comma-separated tags. Create, rename and delete them from the ⚙ menu.
+- **Search** matches title, description, URL and tags at once. `Ctrl+K` (or `Cmd+K`) jumps to the search box from anywhere.
+- **Switch views** — list, grid or cards — with the segmented switch next to the category tabs; your choice is remembered.
+- **Switch themes** — light, system or dark — with the switch in the topbar; system follows your OS, even live.
+- **Everything syncs live** — changes appear in every open tab and device without a refresh.
 
 ## Project layout
 
 ```
 index.html            semantic app shell (auth screen + app views + dialogs)
-css/app.css           dark theme, all tokens in :root
-js/main.js            app flow: auth, routing, rendering, events
+css/app.css           theme tokens in :root (dark default + light) and all component styles
+js/main.js            app flow: auth, routing, rendering, views, enrichment, events
 js/api.js             PocketBase client + query wrappers
 js/ui.js              small DOM/format helpers, no dependencies
+tools/enrich.mjs      optional sidecar that fetches a page's title/description/preview
 pb/                   everything PocketBase reads next to its binary:
   pb/pocketbase       the binary (gitignored, downloaded once)
   pb/pb_data/         SQLite DB + files (gitignored)
   pb/pb_migrations/   versioned collection schema
-  pb/pb_hooks/        JS collections (Stripe lands here later)
+  pb/pb_hooks/        JS hooks (Stripe lands here later)
   pb/pb_public/       Vite build output, served by PocketBase (gitignored)
 deploy/               Dockerfile, docker-compose.yml, Caddyfile
+screenshots/          the images used above
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. The codebase is plain ES modules — no framework, no build-time codegen, no test suite — so keep it that way and match the existing style. Run `npm run build` before you push, and if your change affects setup or usage, update this README in the same pull request.
 
 ## Roadmap
 
-- Stripe billing (free/pro) — the `users.plan` field is already in place
+- Billing (free / pro) — the `users.plan` field is already in place
 - Import / export (JSON, NetExport)
-- Tags UI
-- Category management (create/rename/reorder)
+- A hosted version of Shelf — self-host today, sign up later
+
+## License
+
+[MIT](LICENSE)
