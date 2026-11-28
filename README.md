@@ -24,19 +24,19 @@ A tiny, fast, self-hostable bookmark manager.
 
 ## What is Shelf?
 
-Shelf keeps your links with their titles, favicons, categories, tags, notes and optional preview images — and syncs every change live to all of your open tabs.
+Shelf keeps your links with their titles, favicons, categories, tags, notes and optional preview images, and it syncs every change live to all of your open tabs.
 
 **Why:** bookmark tools are either browser extensions tied to one browser, or SaaS you rent. Shelf is the middle path: a complete bookmark manager that runs on your own machine as **one process and one SQLite file**.
 
-**How:** a vanilla HTML/CSS/JS frontend (no framework) served directly by [PocketBase](https://pocketbase.io) — a single Go binary that provides auth, realtime, a REST API, an embedded SQLite database and an admin dashboard.
+**How:** a vanilla HTML/CSS/JS frontend (no framework), served directly by [PocketBase](https://pocketbase.io), a single Go binary that provides auth, realtime, a REST API, an embedded SQLite database and an admin dashboard.
 
 Any number of accounts can sign up on one instance, and each account sees only its own bookmarks.
 
 ## Built With
 
-- **Frontend:** vanilla HTML/CSS/JS — no framework; Vite is only used for dev HMR and the minified build
-- **Backend:** [PocketBase](https://pocketbase.io) — one Go binary: auth, realtime, API, admin dashboard
-- **Database:** SQLite, embedded in PocketBase — one file
+- **Frontend:** vanilla HTML/CSS/JS, no framework; Vite is only used for dev HMR and the minified build
+- **Backend:** [PocketBase](https://pocketbase.io), one Go binary: auth, realtime, API, admin dashboard
+- **Database:** SQLite, embedded in PocketBase: one file
 - **Optional:** Caddy (automatic TLS in the Docker setup), Docker
 
 Prerequisites: **Node 20+** (for the frontend build only), and Docker if you use the provided deployment setup.
@@ -51,14 +51,14 @@ Prerequisites: **Node 20+** (for the frontend build only), and Docker if you use
    npm install
    ```
 
-2. Download the PocketBase binary once (Linux x64 shown — other platforms are on the [releases page](https://github.com/pocketbase/pocketbase/releases)). This repo is tested against 0.41.0; newer versions should work and `pb_data` upgrades itself on start:
+2. Download the PocketBase binary once (Linux x64 shown; other platforms are on the [releases page](https://github.com/pocketbase/pocketbase/releases)). This repo is tested against 0.41.0; newer versions should work and `pb_data` upgrades itself on start:
 
    ```sh
    curl -L -o /tmp/pb.zip https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.41.0/pocketbase_0.41.0_linux_amd64.zip
    unzip -o /tmp/pb.zip -d pb/ && chmod +x pb/pocketbase
    ```
 
-3. Run it — PocketBase applies the database migrations automatically on first start:
+3. Run it. PocketBase applies the database migrations automatically on first start:
 
    ```sh
    ./pb/pocketbase serve    # app, API and admin dashboard on http://127.0.0.1:8090
@@ -70,7 +70,7 @@ Prerequisites: **Node 20+** (for the frontend build only), and Docker if you use
    npm run dev              # http://localhost:5173
    ```
 
-   When you are done changing the frontend, `npm run build` writes to `pb/pb_public/` and PocketBase serves the app itself at `http://127.0.0.1:8090` — no separate web server needed.
+   When you are done changing the frontend, `npm run build` writes to `pb/pb_public/` and PocketBase serves the app itself at `http://127.0.0.1:8090`. No separate web server is needed.
 
 5. Open the app and create an account (registration is open by default). The admin dashboard lives at `http://127.0.0.1:8090/_/`; create a superuser with:
 
@@ -104,7 +104,7 @@ The app is a single PocketBase binary; the built frontend is served from `pb/pb_
 docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-Runs PocketBase (persistent `pb_data` volume) behind Caddy (automatic Let's Encrypt TLS). Backups = copy the `pb_data` volume — it is one SQLite file.
+Runs PocketBase (persistent `pb_data` volume) behind Caddy (automatic Let's Encrypt TLS). Backups are just a copy of the `pb_data` volume, which is one SQLite file.
 
 ### Bare VPS
 
@@ -135,12 +135,12 @@ Deploy with the `deploy/Dockerfile` and mount a persistent volume at `/pb/pb_dat
 ## Usage
 
 - **Sign up / sign in** with an email and password, or a configured OAuth provider.
-- **Add a bookmark** with `+ New` — paste a URL and the title and favicon fill in automatically. With the enricher running, the description and preview image fill in too; you can also type a preview image URL by hand for the card view.
+- **Add a bookmark** with `+ New`. Paste a URL and the title and favicon fill in automatically. With the enricher running, the description and preview image fill in too; you can also type a preview image URL by hand for the card view.
 - **Organize** with categories and comma-separated tags. Create, rename and delete them from the ⚙ menu.
 - **Search** matches title, description, URL and tags at once. `Ctrl+K` (or `Cmd+K`) jumps to the search box from anywhere.
-- **Switch views** — list, grid or cards — with the segmented switch next to the category tabs; your choice is remembered.
-- **Switch themes** — light, system or dark — with the switch in the topbar; system follows your OS, even live.
-- **Everything syncs live** — changes appear in every open tab and device without a refresh.
+- **Switch views** (list, grid or cards) with the segmented switch next to the category tabs; your choice is remembered.
+- **Switch themes** (light, system or dark) with the switch in the topbar; system follows your OS, even live.
+- **Everything syncs live**: changes appear in every open tab and device without a refresh.
 
 ## Project layout
 
@@ -163,13 +163,13 @@ screenshots/          the images used above
 
 ## Contributing
 
-Issues and pull requests are welcome. The codebase is plain ES modules — no framework, no build-time codegen, no test suite — so keep it that way and match the existing style. Run `npm run build` before you push, and if your change affects setup or usage, update this README in the same pull request.
+Issues and pull requests are welcome. The codebase is plain ES modules with no framework, no build-time codegen and no test suite, so keep it that way and match the existing style. Run `npm run build` before you push, and if your change affects setup or usage, update this README in the same pull request.
 
 ## Roadmap
 
-- Billing (free / pro) — the `users.plan` field is already in place
+- Billing (free / pro): the `users.plan` field is already in place
 - Import / export (JSON, NetExport)
-- A hosted version of Shelf — self-host today, sign up later
+- A hosted version of Shelf (self-host today, sign up later)
 
 ## License
 
