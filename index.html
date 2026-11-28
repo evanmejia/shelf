@@ -3,11 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <meta name="description" content="Shelf — a tiny, fast bookmark manager.">
   <title>Shelf — Bookmark manager</title>
   <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%232f81f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'>
   <link rel="stylesheet" href="/css/app.css">
+  <script>
+    // I resolve the theme before first paint so no wrong palette ever flashes;
+    // no stored choice means system, which follows the OS preference
+    const storedTheme = localStorage.getItem('shelf-theme')
+    document.documentElement.dataset.theme =
+      storedTheme === 'light' || storedTheme === 'dark'
+        ? storedTheme
+        : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  </script>
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -83,49 +92,70 @@
       </div>
 
       <div class="topbar-actions">
-        <button id="btn-new" class="btn btn-primary" type="button">
+        <button id="btn-new" class="btn btn-primary" type="button" aria-label="New bookmark">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          New
+          <span class="btn-new-label">New</span>
         </button>
 
-        <div class="menu-wrap">
-          <button id="btn-settings" class="icon-btn" type="button" aria-label="Settings" aria-haspopup="true" aria-expanded="false">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
-          <div id="settings-menu" class="menu" role="menu" hidden>
-            <p id="menu-email" class="menu-user"></p>
-            <p class="menu-plan">Plan: <span id="menu-plan-value">free</span></p>
-            <hr>
-            <button id="btn-signout" class="menu-item" type="button" role="menuitem">Sign out</button>
+        <div class="topbar-icons">
+          <!-- a small segmented switch: the checked option is where we are,
+               clicking one jumps straight to that theme -->
+          <div id="theme-switch" class="seg-switch" role="radiogroup" aria-label="Theme">
+            <button class="seg-opt" type="button" role="radio" data-value="light" aria-checked="false" aria-label="Light theme">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            </button>
+            <button class="seg-opt" type="button" role="radio" data-value="system" aria-checked="true" aria-label="System theme">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </button>
+            <button class="seg-opt" type="button" role="radio" data-value="dark" aria-checked="false" aria-label="Dark theme">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
           </div>
-        </div>
+          <div class="menu-wrap">
+            <button id="btn-settings" class="icon-btn" type="button" aria-label="Settings" aria-haspopup="true" aria-expanded="false">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <div id="settings-menu" class="menu" role="menu" hidden>
+              <p id="menu-email" class="menu-user"></p>
+              <p class="menu-plan">Plan: <span id="menu-plan-value">free</span></p>
+              <hr>
+              <button id="btn-manage" class="menu-item" type="button" role="menuitem">Manage categories &amp; tags</button>
+              <button id="btn-signout" class="menu-item" type="button" role="menuitem">Sign out</button>
+            </div>
+          </div>
 
-        <button id="btn-help" class="icon-btn" type="button" aria-label="Help">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        </button>
+          <button id="btn-help" class="icon-btn" type="button" aria-label="Help" commandfor="dialog-about" command="show-modal">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
     <div class="layout">
-      <nav class="sidebar" id="sidebar" aria-label="Categories">
-        <h2 class="visually-hidden">Categories</h2>
-        <ul id="category-list"></ul>
+      <nav class="sidebar" id="sidebar" aria-label="Tags">
+        <ul id="tag-list"></ul>
       </nav>
 
       <main id="main" class="content">
         <nav class="tabs-row" aria-label="Filter by category">
-          <button id="btn-sidebar" class="icon-btn" type="button" aria-label="Toggle category list">
+          <button id="btn-sidebar" class="icon-btn" type="button" aria-label="Toggle tag list">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
           <div id="tabs" class="tabs" role="tablist" aria-label="Categories"></div>
-        </nav>
-
-        <div class="list-head">
+          <!-- how the list is rendered: the checked option is the active view -->
+          <div id="view-switch" class="seg-switch" role="radiogroup" aria-label="View">
+            <button class="seg-opt" type="button" role="radio" data-value="list" aria-checked="true" aria-label="List view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </button>
+            <button class="seg-opt" type="button" role="radio" data-value="grid" aria-checked="false" aria-label="Grid view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </button>
+            <button class="seg-opt" type="button" role="radio" data-value="card" aria-checked="false" aria-label="Card view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            </button>
+          </div>
           <p id="count" class="count" aria-live="polite">0 bookmarks</p>
-          <button class="icon-btn" type="button" aria-label="More options">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
-          </button>
-        </div>
+        </nav>
 
         <ul id="bookmark-list" class="bookmark-list"></ul>
       </main>
@@ -149,6 +179,11 @@
         <label for="bk-desc">Description</label>
         <textarea id="bk-desc" name="description" rows="2" maxlength="1000"></textarea>
       </div>
+      <div>
+        <label for="bk-preview">Preview image</label>
+        <input id="bk-preview" name="preview" type="url" inputmode="url" placeholder="Optional — image for the card view" maxlength="2000">
+        <p id="bk-fetch-status" class="fetch-status" role="status" hidden></p>
+      </div>
 
       <div class="field-row">
         <div>
@@ -159,6 +194,10 @@
           <label for="bk-tags">Tags</label>
           <input id="bk-tags" name="tags" type="text" placeholder="ai, research" maxlength="500">
         </div>
+      </div>
+      <div id="new-cat-wrap" hidden>
+        <label for="bk-new-cat">New category name</label>
+        <input id="bk-new-cat" type="text" placeholder="e.g. Tools" maxlength="100">
       </div>
 
       <p id="bookmark-error" class="form-error" role="alert" hidden></p>
@@ -172,6 +211,25 @@
     </form>
   </dialog>
 
+  <dialog id="dialog-manage">
+    <div class="manage">
+      <h2>Manage categories &amp; tags</h2>
+
+      <h3>Categories</h3>
+      <ul id="manage-categories" class="manage-list"></ul>
+
+      <h3>Tags</h3>
+      <ul id="manage-tags" class="manage-list"></ul>
+
+      <p id="manage-error" class="form-error" role="alert" hidden></p>
+
+      <footer class="dialog-actions">
+        <span class="spacer" aria-hidden="true"></span>
+        <button class="btn btn-primary" type="button" id="btn-manage-close" commandfor="dialog-manage" command="close">Done</button>
+      </footer>
+    </div>
+  </dialog>
+
   <dialog id="dialog-about">
     <div class="about">
       <h2>Shelf</h2>
@@ -182,7 +240,7 @@
         <li><a href="https://github.com/pocketbase/js-sdk" target="_blank" rel="noopener">PocketBase JS SDK</a></li>
       </menu>
       <footer>
-        <button class="btn btn-primary" type="button" id="btn-about-close">Close</button>
+        <button class="btn btn-primary" type="button" id="btn-about-close" commandfor="dialog-about" command="close">Close</button>
       </footer>
     </div>
   </dialog>

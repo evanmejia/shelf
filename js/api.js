@@ -44,9 +44,10 @@ export function deleteBookmark(id) {
 }
 
 export function subscribe(onChange) {
-  // I subscribe with the ">" wildcard so any create/update/delete triggers a refresh
-  return [
-    bookmarks.onRecord('>', onChange),
-    categories.onRecord('>', onChange),
-  ]
+  // I subscribe with the "*" wildcard so any create/update/delete triggers a refresh;
+  // the promise resolves when the realtime socket is up
+  return Promise.all([
+    bookmarks.subscribe('*', onChange),
+    categories.subscribe('*', onChange),
+  ])
 }

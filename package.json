@@ -6,9 +6,11 @@
     "dev": "vite",
     "build": "vite build",
     "migrate": "./pb/pocketbase migrate up",
-    "pb": "./pb/pocketbase serve"
+    "pb": "./pb/pocketbase serve",
+    "enrich": "node tools/enrich.mjs"
   },
   "dependencies": {
+    "invokers-polyfill": "^1.0.5",
     "pocketbase": "^0.28.1"
   },
   "devDependencies": {

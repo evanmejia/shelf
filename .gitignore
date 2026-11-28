@@ -6,3 +6,5 @@ pb/pb_public/
 .DS_Store
 pb/pb_public/
 pb_public/
+.hallmark/
+chrome-headless-shell/
