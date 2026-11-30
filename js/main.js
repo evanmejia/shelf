@@ -11,8 +11,9 @@ import {
   authWithPassword,
   authWithOAuth2,
   signOut,
+  checkLinksNow,
 } from './api.js'
-import { ICONS, escapeHtml, hostOf, faviconFor, hostHue, debounce, slugify } from './ui.js'
+import { ICONS, escapeHtml, hostOf, faviconFor, hostHue, debounce, slugify, formatWhen } from './ui.js'
 
 // invoker commands are new, so older browsers need the polyfill. I import it
 // dynamically and only when native support is missing
@@ -48,6 +49,7 @@ const els = {
   menuEmail: $('menu-email'),
   menuPlan: $('menu-plan-value'),
   btnSignout: $('btn-signout'),
+  btnCheck: $('btn-check'),
   btnSidebar: $('btn-sidebar'),
   tabs: $('tabs'),
   tagList: $('tag-list'),
@@ -80,6 +82,7 @@ const state = {
   bookmarks: [],
   activeSlug: '',
   activeTag: '',
+  issuesOnly: false,
   query: '',
   editingId: '',
   confirmDeleteId: '',
@@ -151,6 +154,9 @@ function exitApp() {
   unsubscribes = []
   state.categories = []
   state.bookmarks = []
+  state.activeSlug = ''
+  state.activeTag = ''
+  state.issuesOnly = false
   state.confirmDeleteId = ''
   state.manageConfirm = null
 }
@@ -219,20 +225,30 @@ function renderSidebar() {
     .join('')
 }
 
-// the tab strip carries every category (it scrolls), since the rail now holds tags only
+// the tab strip carries every category (it scrolls), since the rail now holds
+// tags only, and ends with the Issues tab: every link the checker marked
+// dead or moved
 function renderTabs() {
   const tabs = state.categories
+  const issues = state.bookmarks.filter((b) => b.status === 'dead' || b.status === 'moved').length
   els.tabs.innerHTML =
-    `<button type="button" class="tab ${state.activeSlug === '' && state.activeTag === '' ? 'is-active' : ''}" data-slug="" role="tab">All</button>` +
+    `<button type="button" class="tab ${!state.issuesOnly && state.activeSlug === '' && state.activeTag === '' ? 'is-active' : ''}" data-slug="" role="tab">All</button>` +
     tabs
       .map(
         (c) =>
-          `<button type="button" class="tab ${c.slug === state.activeSlug ? 'is-active' : ''}" data-slug="${c.slug}" role="tab">${escapeHtml(c.name)}</button>`,
+          `<button type="button" class="tab ${!state.issuesOnly && c.slug === state.activeSlug ? 'is-active' : ''}" data-slug="${c.slug}" role="tab">${escapeHtml(c.name)}</button>`,
       )
-      .join('')
+      .join('') +
+    `<button type="button" class="tab ${state.issuesOnly ? 'is-active' : ''}" data-issues="1" role="tab">Issues${
+      issues ? `<span class="tab-count">${issues}</span>` : ''
+    }</button>`
   els.tabs.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      location.hash = tab.dataset.slug ? `#/c/${tab.dataset.slug}` : '#/'
+      if (tab.dataset.issues) {
+        location.hash = state.issuesOnly ? '#/' : '#/i'
+      } else {
+        location.hash = tab.dataset.slug ? `#/c/${tab.dataset.slug}` : '#/'
+      }
     })
   })
 }
@@ -244,6 +260,10 @@ function visibleBookmarks() {
     if (cat) items = items.filter((b) => b.category === cat.id)
   } else if (state.activeTag) {
     items = items.filter((b) => parseTags(b.tags).some((t) => t.toLowerCase() === state.activeTag))
+  }
+  // the Issues tab narrows to whatever the checker last marked unreachable
+  if (state.issuesOnly) {
+    items = items.filter((b) => b.status === 'dead' || b.status === 'moved')
   }
   const q = state.query.trim().toLowerCase()
   if (q) {
@@ -296,6 +316,15 @@ function emptyStateHtml() {
       <button class="btn btn-primary" type="button" data-empty-add>New bookmark</button>
     </li>`
   }
+  if (state.issuesOnly) {
+    return `
+    <li class="empty">
+      <span class="empty-icon" aria-hidden="true">${ICONS.checkCircle}</span>
+      <p class="empty-title">All links are reachable</p>
+      <p class="empty-sub">Shelf checks your links automatically. If one stops loading, it will show up here.</p>
+      <button class="btn" type="button" data-empty-check>Check now</button>
+    </li>`
+  }
   return `
   <li class="empty">
     <span class="empty-icon" aria-hidden="true">${ICONS.bookmark}</span>
@@ -308,6 +337,19 @@ function itemHtml(b) {
   if (state.view === 'grid') return gridItemHtml(b)
   if (state.view === 'card') return cardItemHtml(b)
   return rowHtml(b)
+}
+
+// the checker's verdict for a link: dead gets a red dot and a struck-through
+// title, moved an amber dot that opens the new location. ok and never-checked
+// render nothing; the tooltip always carries the last check time
+function statusDotHtml(b) {
+  if (b.status === 'dead') {
+    return `<span class="bm-status bm-status-dead" title="Not reachable · checked ${formatWhen(b.lastChecked)}"></span>`
+  }
+  if (b.status === 'moved' && b.finalUrl) {
+    return `<a class="bm-status bm-status-moved" href="${escapeHtml(b.finalUrl)}" target="_blank" rel="noopener" title="Moved to ${escapeHtml(b.finalUrl)} · checked ${formatWhen(b.lastChecked)}"></a>`
+  }
+  return ''
 }
 
 // the favicon, or a letter tile when the host has none; every view uses it
@@ -360,7 +402,8 @@ function rowHtml(b) {
   <li class="bm" data-id="${b.id}" style="view-transition-name: bm-${b.id}">
     <a class="bm-open" href="${escapeHtml(b.url)}" target="_blank" rel="noopener" title="${escapeHtml(b.url)}">
       ${faviconTileHtml(b)}
-      <span class="bm-title">${escapeHtml(b.title)}</span>
+      <span class="bm-title ${b.status === 'dead' ? 'is-dead' : ''}">${escapeHtml(b.title)}</span>
+      ${statusDotHtml(b)}
     </a>
     ${itemActionsHtml(b)}
   </li>`
@@ -371,7 +414,8 @@ function gridItemHtml(b) {
   <li class="bm bm-grid-item" data-id="${b.id}" style="view-transition-name: bm-${b.id}">
     <a class="bm-open" href="${escapeHtml(b.url)}" target="_blank" rel="noopener" title="${escapeHtml(b.url)}">
       ${faviconTileHtml(b)}
-      <span class="bm-title">${escapeHtml(b.title)}</span>
+      <span class="bm-title ${b.status === 'dead' ? 'is-dead' : ''}">${escapeHtml(b.title)}</span>
+      ${statusDotHtml(b)}
     </a>
     ${itemActionsHtml(b)}
     ${b.id === state.confirmDeleteId ? confirmOverlayHtml(b) : ''}
@@ -390,7 +434,10 @@ function cardItemHtml(b) {
       ${header}${badge}
     </a>
     <span class="bm-card-body">
-      <a class="bm-card-title" href="${escapeHtml(b.url)}" target="_blank" rel="noopener">${escapeHtml(b.title)}</a>
+      <span class="bm-card-title-wrap">
+        <a class="bm-card-title ${b.status === 'dead' ? 'is-dead' : ''}" href="${escapeHtml(b.url)}" target="_blank" rel="noopener">${escapeHtml(b.title)}</a>
+        ${statusDotHtml(b)}
+      </span>
       ${b.description ? `<span class="bm-card-desc">${escapeHtml(b.description)}</span>` : ''}
     </span>
     ${itemActionsHtml(b)}
@@ -405,6 +452,9 @@ function applyRoute() {
   const tag = ((location.hash.match(/^#\/t\/(.+)$/) || [])[1] ?? '').toLowerCase()
   state.activeSlug = slug && state.categories.some((c) => c.slug === slug) ? slug : ''
   state.activeTag = tag && tagCounts().some(([key]) => key === tag) ? tag : ''
+  // #/i is the Issues tab; it and the category/tag routes are mutually
+  // exclusive, so the regexes above already clear the other two
+  state.issuesOnly = location.hash === '#/i'
   renderSidebar()
   renderTabs()
   renderList()
@@ -416,6 +466,10 @@ addEventListener('hashchange', applyRoute)
 
 function wireTopbar() {
   els.btnNew.addEventListener('click', () => openBookmarkDialog())
+
+  // "Check now" rechecks the signed-in user's library through the backend;
+  // each result is saved server-side, so the list updates over realtime
+  els.btnCheck.addEventListener('click', () => checkNow())
 
   els.btnSidebar.addEventListener('click', () => {
     document.body.classList.toggle('sidebar-hidden')
@@ -445,6 +499,21 @@ function wireTopbar() {
     if (location.hash !== '#/') location.hash = '#/'
     showView()
   })
+}
+
+// the icon spins for the whole round trip; a failed request leaves the last
+// known statuses in place and just stops the spin
+let checking = false
+function checkNow() {
+  if (checking) return
+  checking = true
+  els.btnCheck.classList.add('is-checking')
+  checkLinksNow()
+    .catch(() => {})
+    .finally(() => {
+      checking = false
+      els.btnCheck.classList.remove('is-checking')
+    })
 }
 
 /* ---------- theme ---------- */
@@ -586,6 +655,7 @@ function wireList() {
       return renderList()
     }
     if (e.target.closest('[data-empty-add]')) return openBookmarkDialog()
+    if (e.target.closest('[data-empty-check]')) return checkNow()
   })
 
   // images fail to load (DuckDuckGo 404s unknown hosts, a saved preview 404s
@@ -686,6 +756,15 @@ async function onBookmarkSubmit(e) {
     user: pb.authStore.record.id,
   }
   const id = state.editingId
+  // a changed URL invalidates the previous verdict; I clear the check fields
+  // so the next sweep re-checks the new destination instead of showing a
+  // stale dot
+  const previous = id ? state.bookmarks.find((x) => x.id === id) : null
+  if (previous && previous.url !== url) {
+    data.status = null
+    data.lastChecked = ''
+    data.finalUrl = ''
+  }
   try {
     await saveBookmark(data, id)
     els.dialogBookmark.close()

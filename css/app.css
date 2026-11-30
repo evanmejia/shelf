@@ -17,6 +17,8 @@
   --btn-primary: #2563eb;
   --btn-primary-hover: #1d4ed8;
   --danger: #f85149;
+  /* the moved-link dot: amber reads as "warning", not "broken" */
+  --warn: #e3b341;
   --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   --backdrop: rgba(0, 0, 0, 0.6);
   --auth-glow: rgba(47, 129, 247, 0.08);
@@ -44,6 +46,7 @@
   --text-faint: #6f6f7a;
   --accent: #2563eb;
   --danger: #d93a3f;
+  --warn: #9a6700;
   --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
   --backdrop: rgba(0, 0, 0, 0.4);
   --auth-glow: rgba(37, 99, 235, 0.12);
@@ -147,6 +150,10 @@ svg { display: block; flex: none; }
 }
 .icon-btn:hover { background: var(--bg-hover); color: var(--text); }
 .icon-btn-danger:hover { color: var(--danger); }
+
+/* the "check now" icon spins while a library check is in flight */
+#btn-check.is-checking svg { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { rotate: 1turn; } }
 
 /* a small segmented control (theme + view switches): the checked option
    sits on a raised disc, same quiet-raised treatment as the active tab */
@@ -417,6 +424,18 @@ body.sidebar-hidden .sidebar { display: none; }
   color: var(--text);
 }
 
+/* the Issues tab shows its count only while something is actually broken */
+.tab-count {
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  background: var(--bg-field);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
 /* the count sits on the tab row, pinned right */
 .count { margin: 0 0 0 auto; flex: none; font-size: 13px; color: var(--text-dim); }
 
@@ -483,6 +502,30 @@ body.sidebar-hidden .sidebar { display: none; }
   color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* continuous monitoring: the checker's verdict rides the row as a small dot,
+   dead in red with a struck-through title, moved in amber as a link to the
+   new location; ok and never-checked render nothing */
+.bm-status {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.bm-status-dead {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.bm-status-moved {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 20%, transparent);
+}
+.bm-title.is-dead,
+.bm-card-title.is-dead {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  color: var(--text-dim);
 }
 
 .bm-actions {
@@ -662,7 +705,15 @@ body.sidebar-hidden .sidebar { display: none; }
   gap: 4px;
   padding: 12px 14px 14px;
 }
+.bm-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .bm-card-title {
+  flex: 1;
+  min-width: 0;
   font-size: 15px;
   font-weight: 600;
   color: var(--text);

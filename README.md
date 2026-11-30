@@ -24,7 +24,7 @@ A tiny, fast, self-hostable bookmark manager.
 
 ## What is Shelf?
 
-Shelf keeps your links with their titles, favicons, categories, tags, notes and optional preview images, and it syncs every change live to all of your open tabs.
+Shelf keeps your links with their titles, favicons, categories, tags, notes and optional preview images, and it syncs every change live to all of your open tabs. It also checks on a regular basis whether each saved link still loads, and marks the ones that do not, so a broken site shows up at a glance.
 
 **Why:** bookmark tools are either browser extensions tied to one browser, or SaaS you rent. Shelf is the middle path: a complete bookmark manager that runs on your own machine as **one process and one SQLite file**.
 
@@ -140,6 +140,7 @@ Deploy with the `deploy/Dockerfile` and mount a persistent volume at `/pb/pb_dat
 - **Search** matches title, description, URL and tags at once. `Ctrl+K` (or `Cmd+K`) jumps to the search box from anywhere.
 - **Switch views** (list, grid or cards) with the segmented switch next to the category tabs; your choice is remembered.
 - **Switch themes** (light, system or dark) with the switch in the topbar; system follows your OS, even live.
+- **Link checking**: Shelf rechecks every saved link every ten minutes (a scheduled job inside PocketBase, so there is no system cron to set up). Dead links get a red dot in every view, the **Issues** tab lists them, and the refresh button in the topbar runs a check immediately. A link that recovers on its own flips back without any action.
 - **Everything syncs live**: changes appear in every open tab and device without a refresh.
 
 ## Project layout
@@ -155,7 +156,7 @@ pb/                   everything PocketBase reads next to its binary:
   pb/pocketbase       the binary (gitignored, downloaded once)
   pb/pb_data/         SQLite DB + files (gitignored)
   pb/pb_migrations/   versioned collection schema
-  pb/pb_hooks/        JS hooks (Stripe lands here later)
+  pb/pb_hooks/        JS hooks: the link checker (scheduled sweep + "check now" route)
   pb/pb_public/       Vite build output, served by PocketBase (gitignored)
 deploy/               Dockerfile, docker-compose.yml, Caddyfile
 screenshots/          the images used above
@@ -168,6 +169,8 @@ Issues and pull requests are welcome. The codebase is plain ES modules with no f
 ## Roadmap
 
 - Billing (free / pro): the `users.plan` field is already in place
+- Moved-link detection: flag a saved link that now redirects to a new location (the checker already stores the redirect target)
+- Page archiving: save a copy of each link via the Wayback Machine so a dead link can still be opened
 - Import / export (JSON, NetExport)
 - A hosted version of Shelf (self-host today, sign up later)
 

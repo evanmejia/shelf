@@ -43,6 +43,13 @@ export function deleteBookmark(id) {
   return bookmarks.delete(id)
 }
 
+// "check now" hits a custom PocketBase route, so it goes through the raw
+// client instead of the collection helpers. The server rechecks the signed-in
+// user's library and the results flow back over realtime
+export function checkLinksNow() {
+  return pb.send('/api/bookmarks/check', { method: 'POST' })
+}
+
 export function subscribe(onChange) {
   // I subscribe with the "*" wildcard so any create/update/delete triggers a refresh;
   // the promise resolves when the realtime socket is up
